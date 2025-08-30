@@ -84,12 +84,47 @@ def signin_view(request):
             if not Profile.objects.filter(user=user).exists():
                 print('User does not have a profile.')
             print('User has a profile.')
+            return redirect('auth:profile_view')
         else:
             messages.error(request, 'Invalid email or password')
     return render(request, 'auth/signin.html')
 
 def profile_create_view(request):
-    pass
+    if not request.user.is_authenticated:
+        messages.error(request, 'Please sign in first.')
+        return redirect('auth:signin')
+
+    if Profile.objects.filter(user=request.user).exists():
+        messages.info(request, 'Profile already exists.')
+        return redirect('auth:profile_view')
+
+    if request.method == 'POST':
+        first_name = request.POST.get('first_name', '').strip()
+        last_name = request.POST.get('last_name', '').strip()
+        bio = request.POST.get('bio', '').strip()
+        location = request.POST.get('location', '').strip()
+        profile_picture = request.FILES.get('profile_picture')
+        full_name = first_name + ' ' + last_name
+
+        if not full_name:
+            messages.error(request, 'Full name is required.')
+            return render(request, 'auth/profile_create.html', {
+                'bio': bio,
+                'location': location,
+            })
+
+        profile = Profile.objects.create(
+            user=request.user,
+            first_name=first_name,
+            full_name=full_name,
+            bio=bio,
+            location=location,
+            profile_picture=profile_picture
+        )
+        messages.success(request, 'Profile created successfully!')
+        return redirect('auth:profile_view')
+
+    return render(request, 'auth/profile_create.html')
 def profile_view(request):
     if not request.user.is_authenticated:
         messages.error(request, 'Please sign in first.')

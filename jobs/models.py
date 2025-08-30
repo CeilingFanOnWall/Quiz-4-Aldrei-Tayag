@@ -1,6 +1,7 @@
 from django.db import models
 
 # Create your models here.
+
 class Job(models.Model):
     user = models.ForeignKey('accounts.CustomUser', on_delete=models.CASCADE)
     job_title = models.CharField(max_length=100)

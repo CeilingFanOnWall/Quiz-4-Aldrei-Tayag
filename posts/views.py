@@ -6,7 +6,7 @@ from django.core.exceptions import PermissionDenied
 from django.urls import reverse_lazy
 from .models import Post
 from .forms import PostForm
-# Create your views here.
+# Create your views here.`
 class PostListView(ListView):
     model = Post
     template_name = 'posts/post_list.html'
@@ -19,9 +19,17 @@ class PostListView(ListView):
     
     
 class PostDetailSlugView(DetailView):
-    queryset = Post.objects.all()
+    model = Post
     template_name = 'posts/post_detail.html'
-    
+
+    def get_object(self, queryset=None):
+        slug = self.kwargs.get('slug')
+        try:
+            obj = Post.objects.get(slug=slug)
+        except Post.DoesNotExist:
+            raise Http404("Post not found")
+        return obj
+
 class PostDeleteView(DeleteView):
     model = Post
     template_name = 'posts/post_confirm_delete.html'
@@ -34,6 +42,11 @@ class PostDeleteView(DeleteView):
         return obj
     
 class PostUpdateView(LoginRequiredMixin, UpdateView):
+    model = Post
+    form_class = PostForm
+    template_name = 'posts/post_update.html'
+    login_url = '/auth/signin/'
+    redirect_field_name = 'posts/post_detail.html'
 
     
     def get_object(self, queryset=None):
@@ -53,3 +66,7 @@ class PostCreateView(CreateView):
     def form_valid(self, form):
         form.instance.user = self.request.user
         return super().form_valid(form)
+    def dispatch(self, request, *args, **kwargs):
+        if not request.user.is_authenticated:
+            return redirect('auth:signin')
+        return super().dispatch(request, *args, **kwargs)
